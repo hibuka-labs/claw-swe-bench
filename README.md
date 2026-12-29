@@ -26,6 +26,7 @@ Supported claws:
 | `zeroclaw` | single Rust binary | bind-mount binary | `claw_configs/zeroclaw/config.toml` |
 | `generic` | Python repo ([lsdefine/GenericAgent](https://github.com/lsdefine/GenericAgent)) | bind-mount repo + venv | `--llm_no` index into `claw_configs/generic/mykey.py` |
 | `dsh` | Python venv (`deepseek_harness`) | bind-mount standalone Python + venv + supplied runner | `--model` + rendered provider patch |
+| `phimint` | single Rust binary | bind-mount binary (`PHIMINT_BIN`) | `--model` + `PHIMINT_PROFILE` / `PHIMINT_REASONING_EFFORT` |
 
 ## Design
 
@@ -97,6 +98,27 @@ The standalone Python (`uv python install 3.12`) is required because the
 SWE-bench images don't ship a usable Python 3.12; the venvs must be created
 with that interpreter so they run inside any container.
 
+#### Install phimint (Rust single binary)
+
+```bash
+# from crates.io (recommended)
+cargo install phimint
+phimint --version
+
+# or use a prebuilt release binary
+# https://github.com/hibuka-labs/phimint/releases
+
+export PHIMINT_BIN=$(command -v phimint)     # e.g. /usr/local/bin/phimint
+export PHIMINT_PROFILE=face-default          # adapter default is face-lite
+export PHIMINT_REASONING_EFFORT=max          # adapter default is xhigh
+export PHIMINT_MAX_TURNS=300
+export PHIMINT_NO_ASK_USER=1        # drop the AskUser tool from the run's tool face
+export PHIMINT_RED_TEST_GUARD=1     # force the red-test guard on
+export PHIMINT_THROTTLE=on          # force the spiral throttle on
+```
+The adapter passes the three flags above to the binary; without them the agent
+gets a different tool face than the published 350-task runs used.
+
 ### 3. Configure the claw
 
 The tracked claw configs are templates. Set the host environment before
@@ -107,6 +129,41 @@ proposer:
 export OPENROUTER_API_KEY="your-api-key"
 export OPENROUTER_BASE_URL="https://openrouter.ai/api/v1"
 ```
+
+**phimint reads its own variables** (it is not an OpenRouter adapter):
+
+```bash
+# default: DeepSeek official endpoint
+export DEEPSEEK_API_KEY="sk-..."                      # any OpenAI-compatible provider key
+export PHIMINT_BASE_URL="https://api.deepseek.com/v1"
+export PHIMINT_PROTOCOL=deepseek
+export PHIMINT_BIN=/usr/local/bin/phimint
+
+# or route through OpenRouter (the Claw-SWE-Bench leaderboard path)
+export DEEPSEEK_API_KEY="sk-or-..."
+export PHIMINT_BASE_URL="https://openrouter.ai/api/v1"
+export PHIMINT_PROTOCOL=openai
+```
+
+**Defaults differ from the published runs** — set these explicitly or your
+agent will not be the one that was benchmarked:
+
+| variable | adapter default | published 350-task runs |
+|---|---|---|
+| `PHIMINT_PROFILE` | `face-lite` | **`face-default`** |
+| `PHIMINT_REASONING_EFFORT` | `xhigh` | **`max`** |
+| `PHIMINT_MAX_TURNS` | `300` | `300` |
+| `PHIMINT_BASE_URL` | `https://api.deepseek.com/v1` | same |
+| `PHIMINT_SYS_PROMPT_FILE` | unset (built-in prompt) | unset |
+
+`PHIMINT_SYS_PROMPT_FILE` may point at a custom system-prompt file (and
+`PHIMINT_PROMPT_STYLE` selects a built-in style). The published 350-task runs
+**explicitly unset both** before every round, so they used the built-in
+`face-default` prompt of the pinned binary — no custom/scaffold prompt was
+involved.
+
+The published 350-task comparison used the **DeepSeek official endpoint**
+(`https://api.deepseek.com/v1`) with the same model.
 
 `OPENROUTER_BASE_URL` is mandatory for those adapters and must be an absolute
 HTTP(S) URL including the API version path (for example, `/api/v1` for
@@ -137,6 +194,12 @@ proxy config or unit. Every comma-separated allowlisted domain must appear
 in the config's `table swe_allow`; restart `sniproxy-swe` after changing it.
 The containers use `--dns 127.0.0.1` and map allowlisted hosts to the bridge
 gateway, routing API traffic through the SNI proxy.
+
+**Simplest path (no network lock):** set `SWE_NETWORK_WHITELIST=off` before running.
+This skips the whole egress-lock setup (no `sniproxy-swe` service, no `iptables`
+chain, no `swe-locked` bridge) and leaves ordinary Docker networking. Use it when
+the isolation is provided by another mechanism; every published 350-task run
+was executed this way, so it is a tested path.
 
 For a custom API URL, add its hostname to both `SWE_NETWORK_WHITELIST` and
 `table swe_allow`, and configure the proxy route to that endpoint. Include
