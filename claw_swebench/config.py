@@ -29,6 +29,7 @@ CLAW_DEFAULTS = {
     "zeroclaw": {"model": "deepseek/deepseek-v4.1-flash", "timeout": 3600, "max_turns": 300},
     "generic":  {"model": "deepseek/deepseek-v4.1-flash", "timeout": 3600, "max_turns": 300, "llm_no": 1},
     "dsh":      {"model": "deepseek/deepseek-v4.1-flash", "timeout": 3600, "max_turns": 300},
+    "phimint":  {"model": "deepseek-flash", "timeout": 3600, "max_turns": 300},
 }
 
 NETWORK_WHITELIST = os.environ.get("SWE_NETWORK_WHITELIST", "openrouter.ai")

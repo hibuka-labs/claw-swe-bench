@@ -6,6 +6,7 @@ from claw_swebench.claws.generic import GenericAgentAdapter
 from claw_swebench.claws.hermes import HermesAdapter
 from claw_swebench.claws.nanobot import NanoBotAdapter
 from claw_swebench.claws.openclaw import OpenClawAdapter
+from claw_swebench.claws.phimint import PhimintAdapter
 from claw_swebench.claws.zeroclaw import ZeroClawAdapter
 
 CLAWS: dict[str, type[BaseClawAdapter]] = {
@@ -15,6 +16,7 @@ CLAWS: dict[str, type[BaseClawAdapter]] = {
     "zeroclaw": ZeroClawAdapter,
     "generic": GenericAgentAdapter,
     "dsh": DSHAdapter,
+    "phimint": PhimintAdapter,
 }
 
 

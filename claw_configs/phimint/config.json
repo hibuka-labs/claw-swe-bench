@@ -1,0 +1,13 @@
+{
+  "base_url": "${PHIMINT_BASE_URL}",
+  "api_key": "${DEEPSEEK_API_KEY}",
+  "protocol": "${PHIMINT_PROTOCOL}",
+  "main": "${PHIMINT_MODEL}",
+  "lite": "${PHIMINT_MODEL}",
+  "advanced": "${PHIMINT_MODEL}",
+  "ui": {
+    "tips": {
+      "enabled": false
+    }
+  }
+}
